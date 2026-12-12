@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content" />
   <title>Cricket Rush — 60 FPS T20 Stadium Game</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -14,11 +14,17 @@
       --stadium-dark: #06100a;
       --accent-orange: #f97316;
       --accent-gold: #facc15;
+      --stable-vh: 100vh;
+      --stable-vh: 100svh;
     }
 
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
     }
 
     html, body {
@@ -31,7 +37,32 @@
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       overflow-x: hidden;
       overflow-y: auto;
+      overscroll-behavior-y: none;
       scroll-behavior: smooth;
+    }
+
+    button, a, input, select, textarea, [role="button"] {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input, textarea, select {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .modal-scroll {
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 768px), (pointer: coarse) {
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+      textarea,
+      select {
+        font-size: 16px !important;
+      }
     }
 
     .font-arcade {
@@ -44,9 +75,16 @@
       flex-direction: column;
       width: 100%;
       min-height: 100vh;
+      min-height: 100svh;
       background:
         radial-gradient(circle at 50% 0%, rgba(16, 65, 38, 0.55) 0%, rgba(5, 13, 8, 0.96) 52%),
         linear-gradient(180deg, #07130c 0%, #040907 100%);
+    }
+
+    .site-header {
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
     }
 
     .arena-wrapper {
@@ -105,13 +143,13 @@
     body.theater-mode .arena-wrapper {
       max-width: 100%;
       padding: 0;
-      height: calc(100dvh - 46px);
+      height: calc(var(--stable-vh, 100svh) - 46px - env(safe-area-inset-top, 0px));
       display: flex;
       flex-direction: column;
     }
     @media (min-width: 640px) {
       body.theater-mode .arena-wrapper {
-        height: calc(100dvh - 54px);
+        height: calc(var(--stable-vh, 100svh) - 54px - env(safe-area-inset-top, 0px));
       }
     }
     body.theater-mode .cricket-stage {
@@ -124,6 +162,7 @@
     body.theater-mode .touch-deck {
       border-radius: 0;
       flex-shrink: 0;
+      padding: 8px max(10px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
     }
     body.theater-mode .website-below-fold {
       display: none;
@@ -131,20 +170,33 @@
 
     @media (max-width: 640px) {
       .arena-wrapper {
-        padding: 4px 4px 0 4px;
+        padding: 4px max(4px, env(safe-area-inset-right, 0px)) 0 max(4px, env(safe-area-inset-left, 0px));
       }
       .cricket-stage {
-        height: calc(100dvh - 150px);
+        height: calc(var(--stable-vh, 100svh) - 150px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
         min-height: 360px;
         border-radius: 14px 14px 0 0;
       }
       .cricket-stage.deck-hidden {
-        height: calc(100dvh - 58px);
+        height: calc(var(--stable-vh, 100svh) - 58px - env(safe-area-inset-top, 0px));
         border-radius: 14px;
       }
       .touch-deck {
-        padding: 7px 8px calc(7px + env(safe-area-inset-bottom, 0px)) 8px;
+        padding: 7px max(8px, env(safe-area-inset-right, 0px)) calc(7px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
         border-radius: 0 0 14px 14px;
+      }
+    }
+
+    @media (max-height: 500px) and (pointer: coarse) {
+      .cricket-stage {
+        height: calc(var(--stable-vh, 100svh) - 122px - env(safe-area-inset-top, 0px));
+        min-height: 240px;
+      }
+      .cricket-stage.deck-hidden {
+        height: calc(var(--stable-vh, 100svh) - 52px - env(safe-area-inset-top, 0px));
+      }
+      .touch-deck .ctrl-pad-btn {
+        height: 44px;
       }
     }
 
@@ -211,10 +263,10 @@
 <body>
   <div class="app-shell">
     <!-- ==================== TOP WEBSITE HEADER ==================== -->
-    <header class="sticky top-0 shrink-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-white/10">
+    <header class="site-header sticky top-0 shrink-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-white/10">
       <div class="max-w-[1440px] mx-auto px-2.5 sm:px-5 h-[46px] sm:h-[54px] flex items-center justify-between gap-1.5 sm:gap-2">
         <!-- Brand -->
-        <a href="#arena" class="flex items-center gap-2 group">
+        <a href="#arena" class="flex items-center gap-2 group min-w-0 shrink-0">
           <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-gradient-to-br from-orange-500 via-amber-500 to-red-600 flex items-center justify-center text-base sm:text-lg shadow-lg shadow-orange-600/25 group-hover:scale-105 transition">
             🏏
           </div>
@@ -237,22 +289,22 @@
         </nav>
 
         <!-- Action Buttons -->
-        <div class="flex items-center gap-1 sm:gap-2">
+        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
           <button id="deckToggleBtn" onclick="toggleControlDeck()" title="Show / Hide On-Screen Controls"
-                  class="px-2 sm:px-3 py-1.5 rounded-lg sm:rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition flex items-center gap-1">
+                  class="min-w-[36px] min-h-[36px] justify-center px-2 sm:px-3 py-1.5 rounded-lg sm:rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition flex items-center gap-1">
             <span>🎮</span><span class="hidden sm:inline">Controls</span>
           </button>
           <button id="theaterBtn" onclick="toggleTheaterMode()" title="Toggle Theater / Full-Screen Arena"
-                  class="px-2 sm:px-3 py-1.5 rounded-lg sm:rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1">
+                  class="min-w-[36px] min-h-[36px] justify-center px-2 sm:px-3 py-1.5 rounded-lg sm:rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1">
             <span id="theaterIcon">⛶</span><span class="hidden sm:inline" id="theaterLabel">Theater</span>
           </button>
           <button onclick="openWagonWheelModal()" title="View Shot Map (Wagon Wheel)"
-                  class="px-2 sm:px-3 py-1.5 rounded-lg sm:rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1">
+                  class="min-w-[36px] min-h-[36px] justify-center px-2 sm:px-3 py-1.5 rounded-lg sm:rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1">
             <span>📊</span><span class="hidden sm:inline">Shots</span>
           </button>
           <button onclick="openChallengeModal()"
-                  class="btn-pulse px-2.5 sm:px-4 py-1.5 rounded-lg sm:rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 text-[11px] sm:text-sm font-black transition flex items-center gap-1 shadow-lg">
-            <span>⚔️</span><span class="hidden xs:inline sm:inline">Duel</span><span class="hidden md:inline"> Friend</span>
+                  class="btn-pulse min-h-[36px] whitespace-nowrap px-2.5 sm:px-4 py-1.5 rounded-lg sm:rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 text-[11px] sm:text-sm font-black transition flex items-center gap-1 shadow-lg">
+            <span>⚔️</span><span>Duel</span><span class="hidden md:inline"> Friend</span>
           </button>
         </div>
       </div>
@@ -292,7 +344,7 @@
 
             <!-- Bottom Row (Batsmen & Bowler) -->
             <div class="flex items-center justify-between gap-2 pt-0.5 sm:pt-1 text-[10px] sm:text-xs">
-              <div class="flex items-center gap-2 sm:gap-5 truncate">
+              <div class="flex items-center gap-2 sm:gap-5 truncate min-w-0">
                 <span class="flex items-center gap-1 text-white font-bold truncate">
                   <span class="text-amber-400">▸</span>
                   <span id="cricStriker">R. Bhende 58 (34)</span>
@@ -307,9 +359,9 @@
           </div>
 
           <!-- LIVE RIVAL DUEL BAR (Visible during Friend Challenge / Seeded Battle) -->
-          <div id="cricRivalBar" class="hidden w-full max-w-[1000px] px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-lg bg-gradient-to-r from-orange-600/90 via-amber-500/90 to-orange-600/90 text-slate-950 font-extrabold text-[10px] sm:text-xs flex items-center justify-between shadow-lg">
-            <span id="cricRivalLeft">⚔️ LIVE DUEL</span>
-            <span id="cricRivalRight">Waiting for rival...</span>
+          <div id="cricRivalBar" class="hidden w-full max-w-[1000px] px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-lg bg-gradient-to-r from-orange-600/90 via-amber-500/90 to-orange-600/90 text-slate-950 font-extrabold text-[10px] sm:text-xs flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 shadow-lg">
+            <span id="cricRivalLeft" class="min-w-0 truncate">⚔️ LIVE DUEL</span>
+            <span id="cricRivalRight" class="min-w-0 truncate">Waiting for rival...</span>
           </div>
 
           <!-- LIVE COMMENTARY TICKER -->
@@ -322,7 +374,7 @@
         <div id="cricTimingBadge" class="hidden absolute left-1/2 top-[38%] -translate-x-1/2 z-20 pointer-events-none px-3.5 py-1 rounded-full font-black text-xs sm:text-sm tracking-wider uppercase shadow-2xl border"></div>
 
         <!-- CRICKET RUSH VISUAL TIMING METER (Flashes on each swing) -->
-        <div id="cricTimingMeterWrap" class="hidden absolute left-1/2 bottom-16 sm:bottom-12 -translate-x-1/2 z-20 pointer-events-none w-52 sm:w-64 bg-slate-950/90 border border-white/15 rounded-xl px-2.5 py-1.5 shadow-2xl backdrop-blur-md">
+        <div id="cricTimingMeterWrap" class="hidden absolute left-1/2 bottom-16 sm:bottom-12 -translate-x-1/2 z-20 pointer-events-none w-52 sm:w-64 max-w-[calc(100%-2rem)] bg-slate-950/90 border border-white/15 rounded-xl px-2.5 py-1.5 shadow-2xl backdrop-blur-md">
           <div class="flex items-center justify-between text-[9px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
             <span>Early</span>
             <span id="cricTimingMeterLabel" class="text-emerald-400">PERFECT</span>
@@ -353,11 +405,11 @@
         <div class="absolute bottom-2 left-2 sm:bottom-2.5 sm:left-2.5 z-20 flex flex-col items-start gap-1.5 sm:gap-2">
           <div class="flex flex-wrap items-center gap-1 sm:gap-2">
             <button id="cricPauseBtn" onclick="cricketTogglePause()" title="Pause / Resume (P)"
-                    class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-950/85 hover:bg-slate-800 border border-white/15 text-white flex items-center justify-center shadow-lg transition">
+                    class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-950/85 hover:bg-slate-800 border border-white/15 text-white flex items-center justify-center shadow-lg transition">
               <span id="cricPauseIcon" class="text-[11px] sm:text-sm font-black">❚❚</span>
             </button>
             <button id="cricMuteBtn" onclick="cricketToggleMute()" title="Toggle Sound"
-                    class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-950/85 hover:bg-slate-800 border border-white/15 text-white flex items-center justify-center shadow-lg transition">
+                    class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-950/85 hover:bg-slate-800 border border-white/15 text-white flex items-center justify-center shadow-lg transition">
               <span id="cricMuteIcon" class="text-xs sm:text-base">🔊</span>
             </button>
             <button id="cricLoftBtn" onclick="cricketToggleLoft()" title="Switch Loft vs Grounded Shot (Shift / W)"
@@ -412,15 +464,15 @@
         </div>
 
         <!-- START / PAUSE / MATCH END MODAL OVERLAY -->
-        <div id="cricModal" class="absolute inset-0 z-30 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div class="bg-[#0b1715]/95 border border-white/15 rounded-2xl max-w-md w-full max-h-[94%] overflow-y-auto p-4 sm:p-6 text-center shadow-2xl">
+        <div id="cricModal" class="modal-scroll absolute inset-0 z-30 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+          <div class="modal-scroll bg-[#0b1715]/95 border border-white/15 rounded-2xl max-w-md w-full max-h-[94%] overflow-y-auto p-4 sm:p-6 text-center shadow-2xl">
             <div id="cricModalBadge" class="inline-block px-3 py-0.5 rounded-full bg-orange-500/15 border border-orange-500/30 text-orange-300 text-[11px] font-extrabold uppercase tracking-wider mb-1.5">
               🏏 DEATH OVER CHALLENGE
             </div>
             <h3 id="cricModalTitle" class="text-2xl sm:text-3xl font-black text-white mb-1">Cricket Rush</h3>
 
             <!-- Cricket Rush Matchup Card -->
-            <div id="cricMatchCard" class="my-2.5 p-3 rounded-xl bg-slate-950/90 border border-white/10 flex items-center justify-between text-left">
+            <div id="cricMatchCard" class="my-2.5 p-3 rounded-xl bg-slate-950/90 border border-white/10 flex items-center justify-between gap-2 text-left">
               <div>
                 <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
                   <span id="cricCardTeams" class="text-sky-400">JAJ vs MUM</span> · <span id="cricCardModeName">Death Over</span>
@@ -470,19 +522,19 @@
               <div class="grid grid-cols-3 gap-2">
                 <div>
                   <label for="customRunsInput" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Runs</label>
-                  <input id="customRunsInput" type="number" min="1" max="500" value="45"
+                  <input id="customRunsInput" type="number" inputmode="numeric" min="1" max="500" value="45"
                          oninput="cricketUpdateCustomConfig(false)" onblur="cricketUpdateCustomConfig(true)"
                          class="w-full bg-slate-900 border border-slate-700 focus:border-orange-400 rounded-lg px-2 py-1.5 text-sm text-white font-bold text-center focus:outline-none" />
                 </div>
                 <div>
                   <label for="customBallsInput" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Balls</label>
-                  <input id="customBallsInput" type="number" min="1" max="120" value="18"
+                  <input id="customBallsInput" type="number" inputmode="numeric" min="1" max="120" value="18"
                          oninput="cricketUpdateCustomConfig(false)" onblur="cricketUpdateCustomConfig(true)"
                          class="w-full bg-slate-900 border border-slate-700 focus:border-orange-400 rounded-lg px-2 py-1.5 text-sm text-white font-bold text-center focus:outline-none" />
                 </div>
                 <div>
                   <label for="customWicketsInput" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Wickets</label>
-                  <input id="customWicketsInput" type="number" min="1" max="10" value="5"
+                  <input id="customWicketsInput" type="number" inputmode="numeric" min="1" max="10" value="5"
                          oninput="cricketUpdateCustomConfig(false)" onblur="cricketUpdateCustomConfig(true)"
                          class="w-full bg-slate-900 border border-slate-700 focus:border-orange-400 rounded-lg px-2 py-1.5 text-sm text-white font-bold text-center focus:outline-none" />
                 </div>
@@ -491,7 +543,7 @@
 
             <!-- Batting & Fielding Difficulty Selector -->
             <div id="cricDifficultyPicker" class="mb-4 text-left">
-              <div class="flex items-center justify-between mb-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
                 <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">🎯 Difficulty Level</span>
                 <span id="cricDiffDesc" class="text-[11px] font-semibold text-sky-300">Balanced timing &amp; fair outfielders</span>
               </div>
@@ -540,7 +592,7 @@
 
       <!-- ERGONOMIC ON-SCREEN TOUCH CONTROLS DECK (Compact Portrait-Ready) -->
       <div id="cricControlDeck" class="touch-deck">
-        <div class="max-w-[720px] mx-auto grid grid-cols-12 items-center gap-2">
+        <div class="max-w-[720px] mx-auto grid grid-cols-12 items-center gap-1.5 sm:gap-2">
           <!-- Crease Footwork Controls (Left / Right) -->
           <div class="col-span-5 grid grid-cols-2 gap-1.5 sm:gap-2">
             <button id="ctrlLeftBtn" type="button" aria-label="Move Left in Crease"
@@ -558,7 +610,7 @@
           <!-- Center: Loft / Ground Shot Toggle + Live Delivery Readout -->
           <div class="col-span-3 flex flex-col items-stretch gap-1">
             <button id="ctrlLoftBtn" type="button" onclick="cricketToggleLoft()"
-                    class="ctrl-pad-btn h-10 sm:h-11 rounded-xl bg-amber-500/95 hover:bg-amber-400 border border-amber-300 text-slate-950 font-black text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-md">
+                    class="ctrl-pad-btn h-10 sm:h-11 px-1 whitespace-nowrap overflow-hidden rounded-xl bg-amber-500/95 hover:bg-amber-400 border border-amber-300 text-slate-950 font-black text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-md">
               <span id="ctrlLoftIcon">🚀</span><span id="ctrlLoftLabel">LOFT</span>
             </button>
             <div id="ctrlDeliveryMini" class="text-center text-[9px] sm:text-[10px] font-bold text-slate-300 bg-slate-900/90 border border-white/10 rounded-md py-0.5 px-1 truncate">
@@ -582,7 +634,7 @@
     <div class="website-below-fold max-w-[1440px] w-full mx-auto px-3 sm:px-5 py-8 space-y-10">
 
       <!-- SECTION 1: TEAM & STADIUM ATMOSPHERE CUSTOMIZER -->
-      <section id="customize" class="glass-card rounded-2xl p-5 sm:p-6 shadow-2xl">
+      <section id="customize" class="glass-card rounded-2xl p-4 sm:p-6 shadow-2xl">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
           <div>
             <h2 class="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
@@ -600,24 +652,24 @@
           <!-- Lighting Picker -->
           <div>
             <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">Stadium Lighting</div>
-            <div class="grid grid-cols-3 gap-2.5">
+            <div class="grid grid-cols-3 gap-1.5 sm:gap-2.5">
               <button onclick="setStadiumTheme('night')" id="themeBtn-night"
-                      class="p-3 rounded-xl border text-left transition bg-indigo-500/20 border-indigo-400 text-white">
+                      class="p-2 sm:p-3 min-w-0 rounded-xl border text-left transition bg-indigo-500/20 border-indigo-400 text-white">
                 <div class="text-lg mb-1">🌙</div>
-                <div class="font-extrabold text-xs sm:text-sm">Floodlit Night</div>
-                <div class="text-[10px] text-slate-300">Volumetric beams &amp; fireworks</div>
+                <div class="font-extrabold text-xs sm:text-sm leading-tight">Floodlit Night</div>
+                <div class="text-[10px] text-slate-300 leading-snug mt-0.5">Volumetric beams &amp; fireworks</div>
               </button>
               <button onclick="setStadiumTheme('sunset')" id="themeBtn-sunset"
-                      class="p-3 rounded-xl border text-left transition bg-slate-900/80 border-slate-700 text-slate-300 hover:border-amber-400/60">
+                      class="p-2 sm:p-3 min-w-0 rounded-xl border text-left transition bg-slate-900/80 border-slate-700 text-slate-300 hover:border-amber-400/60">
                 <div class="text-lg mb-1">🌅</div>
-                <div class="font-extrabold text-xs sm:text-sm">Golden Dusk</div>
-                <div class="text-[10px] text-slate-400">Warm twilight stadium glow</div>
+                <div class="font-extrabold text-xs sm:text-sm leading-tight">Golden Dusk</div>
+                <div class="text-[10px] text-slate-400 leading-snug mt-0.5">Warm twilight stadium glow</div>
               </button>
               <button onclick="setStadiumTheme('day')" id="themeBtn-day"
-                      class="p-3 rounded-xl border text-left transition bg-slate-900/80 border-slate-700 text-slate-300 hover:border-emerald-400/60">
+                      class="p-2 sm:p-3 min-w-0 rounded-xl border text-left transition bg-slate-900/80 border-slate-700 text-slate-300 hover:border-emerald-400/60">
                 <div class="text-lg mb-1">☀️</div>
-                <div class="font-extrabold text-xs sm:text-sm">Classic Day</div>
-                <div class="text-[10px] text-slate-400">Crisp emerald summer turf</div>
+                <div class="font-extrabold text-xs sm:text-sm leading-tight">Classic Day</div>
+                <div class="text-[10px] text-slate-400 leading-snug mt-0.5">Crisp emerald summer turf</div>
               </button>
             </div>
           </div>
@@ -665,13 +717,13 @@
 
       <!-- SECTION 2: CAREER STATS & MULTIPLAYER ARENA -->
       <section id="records" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="lg:col-span-2 glass-card rounded-2xl p-5 sm:p-6 shadow-2xl">
+        <div class="lg:col-span-2 glass-card rounded-2xl p-4 sm:p-6 shadow-2xl">
           <div class="flex items-center justify-between mb-4">
             <h2 class="text-xl font-black text-white flex items-center gap-2"><span>🏆</span> Your Career Stats</h2>
-            <button onclick="resetCareerStats()" class="text-[11px] font-bold text-slate-400 hover:text-red-400 transition">Reset Stats</button>
+            <button onclick="resetCareerStats()" class="text-[11px] font-bold text-slate-400 hover:text-red-400 transition py-1 px-2">Reset Stats</button>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="p-4 rounded-xl bg-slate-950/75 border border-white/5 text-center">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+            <div class="p-3 sm:p-4 rounded-xl bg-slate-950/75 border border-white/5 text-center">
               <div id="statWins" class="text-3xl font-black text-emerald-400">0</div>
               <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mt-1">Chases Won</div>
             </div>
@@ -690,7 +742,7 @@
           </div>
         </div>
 
-        <div class="glass-card rounded-2xl p-5 sm:p-6 shadow-2xl flex flex-col justify-between">
+        <div class="glass-card rounded-2xl p-4 sm:p-6 shadow-2xl flex flex-col justify-between">
           <div>
             <h2 class="text-xl font-black text-white flex items-center gap-2 mb-2"><span>⚔️</span> Multiplayer Arena</h2>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
@@ -705,7 +757,7 @@
       </section>
 
       <!-- SECTION 3: PRO BATTING GUIDE -->
-      <section id="guide" class="glass-card rounded-2xl p-5 sm:p-6 shadow-2xl">
+      <section id="guide" class="glass-card rounded-2xl p-4 sm:p-6 shadow-2xl">
         <h2 class="text-xl font-black text-white flex items-center gap-2 mb-4"><span>📖</span> Pro Batting &amp; Timing Guide</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs sm:text-sm">
           <div class="p-4 rounded-xl bg-slate-950/70 border border-white/5">
@@ -728,9 +780,9 @@
       </section>
 
       <!-- FOOTER -->
-      <footer class="border-t border-white/10 pt-6 pb-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <footer class="border-t border-white/10 pt-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 text-center sm:text-left">
         <div class="font-bold text-slate-400">🏏 CRICKET RUSH · 60 FPS HTML5 Canvas Stadium Engine</div>
-        <div class="flex items-center gap-4">
+        <div class="flex flex-wrap items-center justify-center gap-4">
           <a href="#arena" class="hover:text-white transition">Back to Pitch ↑</a>
           <button onclick="openWagonWheelModal()" class="hover:text-white transition">Wagon Wheel</button>
           <button onclick="openChallengeModal()" class="hover:text-orange-400 transition font-semibold">Challenge Friend</button>
@@ -740,13 +792,13 @@
   </div>
 
   <!-- ==================== WAGON WHEEL SHOT MAP MODAL ==================== -->
-  <div id="wagonWheelModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 text-center shadow-2xl relative">
-      <button onclick="closeWagonWheelModal()" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
-      <h3 class="text-lg font-black text-white mb-1">📊 Wagon Wheel Shot Map</h3>
+  <div id="wagonWheelModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="modal-scroll bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full max-h-[90svh] overflow-y-auto p-5 text-center shadow-2xl relative">
+      <button onclick="closeWagonWheelModal()" aria-label="Close Wagon Wheel" class="absolute top-3 right-3 w-10 h-10 flex items-center justify-center rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      <h3 class="text-lg font-black text-white mb-1 pr-8">📊 Wagon Wheel Shot Map</h3>
       <p id="wagonSummary" class="text-xs text-slate-400 mb-3">Your scoring shots from this innings</p>
       <div class="flex justify-center mb-3">
-        <canvas id="wagonCanvas" width="260" height="260" class="rounded-full bg-[#19461a] border-2 border-white/20 shadow-inner"></canvas>
+        <canvas id="wagonCanvas" width="260" height="260" class="w-[220px] h-[220px] sm:w-[260px] sm:h-[260px] max-w-full rounded-full bg-[#19461a] border-2 border-white/20 shadow-inner"></canvas>
       </div>
       <div class="flex items-center justify-center gap-4 text-[11px] font-bold">
         <span class="flex items-center gap-1 text-amber-300"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>SIX</span>
@@ -757,10 +809,10 @@
   </div>
 
   <!-- ==================== CHALLENGE A FRIEND MODAL ==================== -->
-  <div id="challengeModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl relative">
-      <button onclick="closeChallengeModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
-      <h3 class="text-xl font-black text-white mb-1 flex items-center gap-2"><span>⚔️</span> Challenge a Friend</h3>
+  <div id="challengeModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="modal-scroll bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full max-h-[90svh] overflow-y-auto p-4 sm:p-6 shadow-2xl relative">
+      <button onclick="closeChallengeModal()" aria-label="Close Challenge Modal" class="absolute top-3 right-3 w-10 h-10 flex items-center justify-center rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      <h3 class="text-xl font-black text-white mb-1 pr-10 flex items-center gap-2"><span>⚔️</span> Challenge a Friend</h3>
       <p class="text-xs text-slate-400 mb-4">Play against your friend at the exact same time with identical deliveries, or send a Beat-My-Score link!</p>
 
       <!-- Player Name -->
@@ -797,8 +849,8 @@
             <span id="liveRoomStatus" class="text-amber-400 font-bold animate-pulse">Waiting for friend...</span>
           </div>
           <div class="flex gap-2">
-            <input id="liveRoomLinkInput" type="text" readonly class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 font-mono" />
-            <button onclick="copyInputValue('liveRoomLinkInput')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black">
+            <input id="liveRoomLinkInput" type="text" readonly class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 font-mono" />
+            <button onclick="copyInputValue('liveRoomLinkInput')" class="shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black">
               Copy
             </button>
           </div>
@@ -811,8 +863,8 @@
           Share this link anytime! Your friend will face the <b>exact same bowling sequence</b> and try to beat your innings score (<b id="seedMyScoreLabel">0 runs</b>).
         </p>
         <div class="flex gap-2">
-          <input id="seedLinkInput" type="text" readonly class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 font-mono" />
-          <button onclick="copyInputValue('seedLinkInput')" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black">
+          <input id="seedLinkInput" type="text" readonly class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 font-mono" />
+          <button onclick="copyInputValue('seedLinkInput')" class="shrink-0 min-h-[40px] px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black">
             Copy
           </button>
         </div>
@@ -821,7 +873,7 @@
   </div>
 
   <!-- TOAST NOTIFICATION -->
-  <div id="toastMsg" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-2xl">
+  <div id="toastMsg" class="hidden fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-[60] max-w-[calc(100vw-2rem)] text-center px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-2xl">
     Copied to clipboard!
   </div>
 
@@ -856,13 +908,25 @@
     function copyInputValue(inputId) {
       const el = document.getElementById(inputId);
       if (!el) return;
-      el.select();
-      el.setSelectionRange(0, 99999);
-      try {
-        document.execCommand("copy");
-        showToast("Challenge link copied! Send it to your friend.");
-      } catch (e) {
-        showToast("Select and copy the link above!");
+      const val = el.value || "";
+      const fallbackCopy = () => {
+        try {
+          if (el.focus) el.focus({ preventScroll: true });
+          el.select();
+          el.setSelectionRange(0, 99999);
+          document.execCommand("copy");
+          if (el.blur) el.blur();
+          showToast("Challenge link copied! Send it to your friend.");
+        } catch (e) {
+          showToast("Select and copy the link above!");
+        }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+        navigator.clipboard.writeText(val).then(() => {
+          showToast("Challenge link copied! Send it to your friend.");
+        }).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
       }
     }
 
@@ -1261,11 +1325,11 @@
       if (cric.deckVisible) {
         deck.classList.remove("hidden");
         stage.classList.remove("deck-hidden");
-        btn.className = "px-2 sm:px-3 py-1.5 rounded-lg sm:rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition flex items-center gap-1";
+        btn.className = "min-w-[36px] min-h-[36px] justify-center px-2 sm:px-3 py-1.5 rounded-lg sm:rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition flex items-center gap-1";
       } else {
         deck.classList.add("hidden");
         stage.classList.add("deck-hidden");
-        btn.className = "px-2 sm:px-3 py-1.5 rounded-lg sm:rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold transition flex items-center gap-1";
+        btn.className = "min-w-[36px] min-h-[36px] justify-center px-2 sm:px-3 py-1.5 rounded-lg sm:rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold transition flex items-center gap-1";
       }
       setTimeout(cricketResizeCanvas, 30);
     }
@@ -1322,7 +1386,8 @@
 
       // Keyboard Controls
       window.addEventListener("keydown", (e) => {
-        if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+        const ae = document.activeElement;
+        if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || ae.isContentEditable)) return;
         if (e.code === "ArrowLeft" || e.code === "KeyA") cric.keys.left = true;
         if (e.code === "ArrowRight" || e.code === "KeyD") cric.keys.right = true;
         if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "KeyW") {
@@ -1365,7 +1430,15 @@
         }
       });
 
-      window.addEventListener("resize", cricketResizeCanvas);
+      let lastResizeW = window.innerWidth;
+      window.addEventListener("resize", () => {
+        const ae = document.activeElement;
+        const isEditing = ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || ae.isContentEditable);
+        const curW = window.innerWidth;
+        if (isEditing && Math.abs(curW - lastResizeW) <= 2) return;
+        lastResizeW = curW;
+        cricketResizeCanvas();
+      });
       cricketResizeCanvas();
       cricketResetMatchState(false);
     }
@@ -1400,9 +1473,9 @@
         const el = document.getElementById("themeBtn-" + k);
         if (!el) return;
         if (k === themeKey) {
-          el.className = "p-3 rounded-xl border text-left transition bg-indigo-500/20 border-indigo-400 text-white";
+          el.className = "p-2 sm:p-3 min-w-0 rounded-xl border text-left transition bg-indigo-500/20 border-indigo-400 text-white";
         } else {
-          el.className = "p-3 rounded-xl border text-left transition bg-slate-900/80 border-slate-700 text-slate-300 hover:border-slate-500";
+          el.className = "p-2 sm:p-3 min-w-0 rounded-xl border text-left transition bg-slate-900/80 border-slate-700 text-slate-300 hover:border-slate-500";
         }
       });
       const sum = document.getElementById("portalModeSummary");
@@ -1852,13 +1925,13 @@
       if (cric.loftMode) {
         if (btn) btn.className = "hidden sm:flex px-3 h-10 rounded-full bg-amber-500/90 hover:bg-amber-400 border border-amber-300 text-slate-950 font-black text-xs shadow-lg transition items-center gap-1";
         if (txt) txt.textContent = "LOFT";
-        if (cBtn) cBtn.className = "ctrl-pad-btn h-10 sm:h-11 rounded-xl bg-amber-500/95 hover:bg-amber-400 border border-amber-300 text-slate-950 font-black text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-md";
+        if (cBtn) cBtn.className = "ctrl-pad-btn h-10 sm:h-11 px-1 whitespace-nowrap overflow-hidden rounded-xl bg-amber-500/95 hover:bg-amber-400 border border-amber-300 text-slate-950 font-black text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-md";
         if (cIcon) cIcon.textContent = "🚀";
         if (cLabel) cLabel.textContent = "LOFT";
       } else {
         if (btn) btn.className = "hidden sm:flex px-3 h-10 rounded-full bg-sky-500/90 hover:bg-sky-400 border border-sky-300 text-slate-950 font-black text-xs shadow-lg transition items-center gap-1";
         if (txt) txt.textContent = "GROUND";
-        if (cBtn) cBtn.className = "ctrl-pad-btn h-10 sm:h-11 rounded-xl bg-sky-500/95 hover:bg-sky-400 border border-sky-300 text-slate-950 font-black text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-md";
+        if (cBtn) cBtn.className = "ctrl-pad-btn h-10 sm:h-11 px-1 whitespace-nowrap overflow-hidden rounded-xl bg-sky-500/95 hover:bg-sky-400 border border-sky-300 text-slate-950 font-black text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-md";
         if (cIcon) cIcon.textContent = "⚡";
         if (cLabel) cLabel.textContent = "GROUND";
       }
@@ -3516,7 +3589,102 @@
     }
 
     /* =========================================================================
-       12. BOOTSTRAP ON WINDOW LOAD
+       12. MOBILE VIEWPORT & KEYBOARD STABILITY CONTROLLER
+       ========================================================================= */
+    (function initMobileKeyboardStability() {
+      const NON_TEXT_INPUTS = new Set(["checkbox", "radio", "range", "button", "submit", "reset", "color", "file", "hidden", "image"]);
+      const isTextControl = (el) => {
+        if (!el) return false;
+        if (el.isContentEditable) return true;
+        if (el.tagName === "TEXTAREA" || el.tagName === "SELECT") return true;
+        if (el.tagName === "INPUT") {
+          const t = (el.type || "text").toLowerCase();
+          return !NON_TEXT_INPUTS.has(t);
+        }
+        return false;
+      };
+
+      let lastWidth = window.innerWidth;
+      let savedScrollY = 0;
+      let editingText = false;
+      let restoreTimer = null;
+
+      function lockStableVh(force = false) {
+        const curW = window.innerWidth;
+        if (!force && editingText && Math.abs(curW - lastWidth) <= 2) return;
+        if (!force && Math.abs(curW - lastWidth) <= 2) return;
+        lastWidth = curW;
+        document.documentElement.style.setProperty("--stable-vh", `${window.innerHeight}px`);
+      }
+
+      function safeScrollTo(y) {
+        try {
+          window.scrollTo({ top: Math.max(0, y), left: 0, behavior: "instant" });
+        } catch (e) {
+          window.scrollTo(0, Math.max(0, y));
+        }
+      }
+
+      // Lock initial viewport height before keyboard ever opens
+      lockStableVh(true);
+
+      window.addEventListener("resize", () => {
+        lockStableVh(false);
+      }, { passive: true });
+
+      window.addEventListener("orientationchange", () => {
+        setTimeout(() => {
+          if (!isTextControl(document.activeElement)) {
+            lockStableVh(true);
+            if (typeof cricketResizeCanvas === "function") cricketResizeCanvas();
+          }
+        }, 180);
+      }, { passive: true });
+
+      document.addEventListener("focusin", (e) => {
+        if (!isTextControl(e.target)) return;
+        if (!editingText) {
+          savedScrollY = window.scrollY || window.pageYOffset || 0;
+        }
+        editingText = true;
+        clearTimeout(restoreTimer);
+
+        // Keep fixed-modal / theater-mode outer page from jumping when Safari focuses an input
+        const inFixedModal = !!(e.target.closest && e.target.closest("#challengeModal, #wagonWheelModal"));
+        if (inFixedModal || document.body.classList.contains("theater-mode")) {
+          setTimeout(() => {
+            if (editingText) safeScrollTo(savedScrollY);
+          }, 60);
+        }
+      });
+
+      document.addEventListener("focusout", (e) => {
+        if (!isTextControl(e.target)) return;
+        clearTimeout(restoreTimer);
+        restoreTimer = setTimeout(() => {
+          if (!isTextControl(document.activeElement)) {
+            editingText = false;
+            safeScrollTo(savedScrollY);
+            setTimeout(() => {
+              if (!editingText && (window.scrollX !== 0 || Math.abs((window.scrollY || 0) - savedScrollY) > 2)) {
+                safeScrollTo(savedScrollY);
+              }
+            }, 220);
+          }
+        }, 120);
+      });
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", () => {
+          if (!editingText && window.scrollX !== 0) {
+            safeScrollTo(window.scrollY || 0);
+          }
+        }, { passive: true });
+      }
+    })();
+
+    /* =========================================================================
+       13. BOOTSTRAP ON WINDOW LOAD
        ========================================================================= */
     window.onload = function () {
       loadPlayerName();
