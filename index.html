@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=overlays-content" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>Cricket Rush — 60 FPS T20 Stadium Game</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Teko:wght@600;700&display=swap" rel="stylesheet" />
@@ -261,15 +262,55 @@
 html {
   overflow-x: clip;
   overscroll-behavior-y: none;
+  scroll-padding-top: 64px;
 }
 body {
   overflow-x: clip;
   overflow-y: visible;
   overscroll-behavior-y: auto;
 }
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 9999;
+  padding: 0.6rem 1rem;
+  border-radius: 0.75rem;
+  background: #f97316;
+  color: #06100a;
+  font-weight: 800;
+  font-size: 0.875rem;
+  text-decoration: none;
+  transition: top 0.15s ease;
+}
+.skip-link:focus {
+  top: max(0.75rem, env(safe-area-inset-top, 0px));
+}
+
+:is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #facc15;
+  outline-offset: 2px;
+}
+
+@media (hover: none), (pointer: coarse) {
+  button:hover, a:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 </style>
 </head>
 <body>
+  <a href="#arena" class="skip-link">Skip to stadium arena</a>
   <div class="app-shell">
     <!-- ==================== TOP WEBSITE HEADER ==================== -->
     <header class="site-header sticky top-0 shrink-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-white/10">
@@ -891,6 +932,20 @@ body {
     /* =========================================================================
        1. SEEDED PRNG (Mulberry32) FOR FAIR MULTIPLAYER & CHALLENGE LINKS
        ========================================================================= */
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function sanitizeDisplayName(val, fallback = "Player") {
+      const cleaned = String(val ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 24);
+      return cleaned || fallback;
+    }
+
     function mulberry32(seed) {
       let a = seed >>> 0;
       return function () {
@@ -1727,11 +1782,11 @@ body {
         <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg ${idx === 0 ? "bg-amber-500/15 border border-amber-400/30" : "bg-slate-900/80 border border-white/5"}">
           <div class="flex items-center gap-2 truncate">
             <span class="font-black ${idx === 0 ? "text-amber-300" : "text-slate-400"}">#${idx + 1}</span>
-            <span class="font-bold text-slate-100 truncate">${item.name}</span>
+            <span class="font-bold text-slate-100 truncate">${escapeHtml(item.name)}</span>
           </div>
           <div class="flex items-center gap-2 shrink-0 text-[11px]">
-            <span class="text-emerald-400 font-bold">Won · ${item.ballsLeft}b left</span>
-            <span class="text-slate-400 font-mono hidden sm:inline">SR ${item.sr}</span>
+            <span class="text-emerald-400 font-bold">Won · ${Number(item.ballsLeft) || 0}b left</span>
+            <span class="text-slate-400 font-mono hidden sm:inline">SR ${escapeHtml(item.sr)}</span>
           </div>
         </div>
       `).join("");
@@ -2328,18 +2383,21 @@ body {
         let extraDuelHtml = "";
         if (duel.seedTargetToBeat !== null) {
           const beatIt = cric.runsScoredThisMatch > duel.seedTargetToBeat;
+          const safeChallenger = escapeHtml(sanitizeDisplayName(duel.seedChallengerName, "Your Friend"));
+          const safeTarget = Number(duel.seedTargetToBeat) || 0;
           extraDuelHtml = `<div class="mt-2 p-2.5 rounded-xl ${beatIt ? 'bg-emerald-500/20 border border-emerald-400 text-emerald-300' : 'bg-red-500/20 border border-red-400 text-red-300'} text-xs font-extrabold">
-            ${beatIt ? `🔥 You BEAT ${duel.seedChallengerName}'s score of ${duel.seedTargetToBeat} runs!` : `😅 ${duel.seedChallengerName} scored ${duel.seedTargetToBeat} runs — try again!`}
+            ${beatIt ? `🔥 You BEAT ${safeChallenger}'s score of ${safeTarget} runs!` : `😅 ${safeChallenger} scored ${safeTarget} runs — try again!`}
           </div>`;
         } else if (duel.connected) {
+          const safeRival = escapeHtml(sanitizeDisplayName(duel.rivalName, "Friend"));
           extraDuelHtml = `<div class="mt-2 p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs font-bold">
-            ⚔️ Live Duel Score: You <b>+${cric.runsScoredThisMatch}</b> vs ${duel.rivalName} <b>+${duel.rivalRuns}</b>
+            ⚔️ Live Duel Score: You <b>+${cric.runsScoredThisMatch}</b> vs ${safeRival} <b>+${Number(duel.rivalRuns) || 0}</b>
           </div>`;
         }
 
         const sr = cric.ballsBowled > 0 ? ((cric.runsScoredThisMatch / cric.ballsBowled) * 100).toFixed(1) : "0.0";
         document.getElementById("cricModalText").innerHTML =
-          `<b>${summary}</b><br/><span class="text-slate-400">Final Score:</span> <b class="text-white">${tag} ${cric.score}-${cric.wickets}</b> (+${cric.runsScoredThisMatch} off ${cric.ballsBowled} · SR ${sr})${extraDuelHtml}`;
+          `<b>${escapeHtml(summary)}</b><br/><span class="text-slate-400">Final Score:</span> <b class="text-white">${escapeHtml(tag)} ${cric.score}-${cric.wickets}</b> (+${cric.runsScoredThisMatch} off ${cric.ballsBowled} · SR ${sr})${extraDuelHtml}`;
         document.getElementById("cricModePicker").classList.remove("hidden");
         document.getElementById("cricDifficultyPicker").classList.remove("hidden");
         if (cric.mode === "custom") {
@@ -3508,7 +3566,7 @@ body {
       conn.on("data", (msg) => {
         if (!msg || typeof msg !== "object") return;
         if (msg.type === "hello") {
-          duel.rivalName = msg.name || "Friend";
+          duel.rivalName = sanitizeDisplayName(msg.name, "Friend");
           updateRivalBanner();
         } else if (msg.type === "start") {
           if (msg.diff && DIFFICULTY_LEVELS[msg.diff]) {
@@ -3526,9 +3584,9 @@ body {
           updateRivalBanner();
           runSyncedCountdown(() => cricketStartMatch(true));
         } else if (msg.type === "progress") {
-          duel.rivalRuns = msg.runs || 0;
-          duel.rivalBalls = msg.balls || 0;
-          duel.rivalLastEvent = msg.event || "";
+          duel.rivalRuns = Math.max(0, Math.min(9999, Number(msg.runs) || 0));
+          duel.rivalBalls = Math.max(0, Math.min(999, Number(msg.balls) || 0));
+          duel.rivalLastEvent = sanitizeDisplayName(msg.event, "");
           updateRivalBanner();
         }
       });
@@ -3586,13 +3644,13 @@ body {
         cric.seed = Number(seed) || randomSeedInt();
         cricketResetMatchState(true);
         if (beat !== null) {
-          duel.seedTargetToBeat = Number(beat) || 0;
-          duel.seedChallengerName = from || "Your Friend";
+          duel.seedTargetToBeat = Math.max(0, Math.min(9999, parseInt(beat, 10) || 0));
+          duel.seedChallengerName = sanitizeDisplayName(from, "Your Friend");
           updateRivalBanner();
           document.getElementById("cricModalBadge").textContent = "⚔️ FRIEND CHALLENGE";
           document.getElementById("cricModalTitle").textContent = `Beat ${duel.seedChallengerName}!`;
           document.getElementById("cricModalText").innerHTML =
-            `<b>${duel.seedChallengerName}</b> scored <b>+${duel.seedTargetToBeat} runs</b> on this exact bowling sequence. Can you beat them?`;
+            `<b>${escapeHtml(duel.seedChallengerName)}</b> scored <b>+${duel.seedTargetToBeat} runs</b> on this exact bowling sequence. Can you beat them?`;
         }
       }
     }
