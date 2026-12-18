@@ -942,7 +942,11 @@ body {
     }
 
     function sanitizeDisplayName(val, fallback = "Player") {
-      const cleaned = String(val ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 24);
+      const cleaned = String(val ?? "")
+        .normalize("NFKC")
+        .replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c]/g, "")
+        .trim()
+        .slice(0, 16);
       return cleaned || fallback;
     }
 
@@ -1531,7 +1535,7 @@ body {
     }
 
     function setStadiumTheme(themeKey) {
-      if (!STADIUM_THEMES[themeKey]) return;
+      if (!Object.hasOwn(STADIUM_THEMES, themeKey)) return;
       cric.stadiumTheme = themeKey;
       ["night", "sunset", "day"].forEach(k => {
         const el = document.getElementById("themeBtn-" + k);
@@ -1548,7 +1552,7 @@ body {
     }
 
     function setTeamPreset(teamKey) {
-      if (!TEAM_PRESETS[teamKey]) return;
+      if (!Object.hasOwn(TEAM_PRESETS, teamKey)) return;
       cric.teamKey = teamKey;
       const team = TEAM_PRESETS[teamKey];
       const tagEl = document.getElementById("cricTeamTag");
@@ -1578,13 +1582,27 @@ body {
     function loadCareerStats() {
       try {
         const raw = localStorage.getItem("pro_cricket_career_v1");
-        if (raw) careerStats = Object.assign(careerStats, JSON.parse(raw));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            const toStat = (v) => {
+              const n = Number(v);
+              return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+            };
+            careerStats = {
+              wins: toStat(parsed.wins),
+              sixes: toStat(parsed.sixes),
+              longestSix: toStat(parsed.longestSix),
+              bestRuns: toStat(parsed.bestRuns)
+            };
+          }
+        }
         const savedTheme = localStorage.getItem("pro_cricket_theme");
-        if (savedTheme && STADIUM_THEMES[savedTheme]) setStadiumTheme(savedTheme);
+        if (savedTheme && Object.hasOwn(STADIUM_THEMES, savedTheme)) setStadiumTheme(savedTheme);
         const savedTeam = localStorage.getItem("pro_cricket_team");
-        if (savedTeam && TEAM_PRESETS[savedTeam]) setTeamPreset(savedTeam);
+        if (savedTeam && Object.hasOwn(TEAM_PRESETS, savedTeam)) setTeamPreset(savedTeam);
         const savedDiff = localStorage.getItem("pro_cricket_difficulty");
-        cricketSetDifficulty(savedDiff && DIFFICULTY_LEVELS[savedDiff] ? savedDiff : cric.difficulty, false);
+        cricketSetDifficulty(savedDiff && Object.hasOwn(DIFFICULTY_LEVELS, savedDiff) ? savedDiff : cric.difficulty, false);
       } catch (e) {
         cricketSetDifficulty(cric.difficulty, false);
       }
@@ -1691,8 +1709,8 @@ body {
     }
 
     function updateMatchCardUI() {
-      const cfg = CRIC_MODES[cric.mode] || CRIC_MODES.pro;
-      const teamTag = TEAM_PRESETS[cric.teamKey]?.tag || "JAJ";
+      const cfg = Object.hasOwn(CRIC_MODES, cric.mode) ? CRIC_MODES[cric.mode] : CRIC_MODES.pro;
+      const teamTag = Object.hasOwn(TEAM_PRESETS, cric.teamKey) ? TEAM_PRESETS[cric.teamKey].tag : "JAJ";
       const oppTag = teamTag === "MUM" ? "JAJ" : "MUM";
       const teamsEl = document.getElementById("cricCardTeams");
       const nameEl = document.getElementById("cricCardModeName");
@@ -1743,21 +1761,22 @@ body {
         const raw = localStorage.getItem("cricket_rush_lb_v1");
         if (raw) all = JSON.parse(raw);
       } catch (e) {}
-      const key = DEFAULT_LEADERBOARD[mode] ? mode : "pro";
-      const list = all[key] ? [...all[key]] : [...DEFAULT_LEADERBOARD[key]];
+      const key = Object.hasOwn(DEFAULT_LEADERBOARD, mode) ? mode : "pro";
+      const list = (all && Object.hasOwn(all, key) && Array.isArray(all[key])) ? [...all[key]] : [...DEFAULT_LEADERBOARD[key]];
       list.sort((a, b) => (b.ballsLeft - a.ballsLeft) || (b.sr - a.sr));
       return list.slice(0, 4);
     }
 
     function recordLeaderboardWin(mode, ballsLeft, runs, ballsFaced, finalScoreStr) {
       if (mode === "nets" || mode === "custom") return;
-      const key = DEFAULT_LEADERBOARD[mode] ? mode : "pro";
+      const key = Object.hasOwn(DEFAULT_LEADERBOARD, mode) ? mode : "pro";
       let all = {};
       try {
         const raw = localStorage.getItem("cricket_rush_lb_v1");
         if (raw) all = JSON.parse(raw);
       } catch (e) {}
-      const list = all[key] ? [...all[key]] : [...DEFAULT_LEADERBOARD[key]];
+      if (!all || typeof all !== "object") all = {};
+      const list = (Object.hasOwn(all, key) && Array.isArray(all[key])) ? [...all[key]] : [...DEFAULT_LEADERBOARD[key]];
       const sr = ballsFaced > 0 ? Number(((runs / ballsFaced) * 100).toFixed(1)) : 0;
       list.push({
         name: `${duel.playerName || "You"} (You)`,
@@ -1775,7 +1794,7 @@ body {
       const rowsEl = document.getElementById("cricLbRows");
       const tagEl = document.getElementById("cricLbModeTag");
       if (!rowsEl || !tagEl) return;
-      const cfg = CRIC_MODES[cric.mode] || CRIC_MODES.pro;
+      const cfg = Object.hasOwn(CRIC_MODES, cric.mode) ? CRIC_MODES[cric.mode] : CRIC_MODES.pro;
       tagEl.textContent = cfg.label;
       const list = getLeaderboardForMode(cric.mode);
       rowsEl.innerHTML = list.map((item, idx) => `
@@ -1793,7 +1812,7 @@ body {
     }
 
     function cricketSetMode(mode) {
-      if (!CRIC_MODES[mode]) mode = "pro";
+      if (!Object.hasOwn(CRIC_MODES, mode)) mode = "pro";
       cric.mode = mode;
       ["pro", "super", "five", "ten", "nets", "custom"].forEach(m => {
         const el = document.getElementById("cricMode" + m.charAt(0).toUpperCase() + m.slice(1));
@@ -1862,7 +1881,7 @@ body {
     }
 
     function cricketSetDifficulty(diffKey, savePref = true) {
-      if (!DIFFICULTY_LEVELS[diffKey]) return;
+      if (!Object.hasOwn(DIFFICULTY_LEVELS, diffKey)) return;
       cric.difficulty = diffKey;
       const cfg = DIFFICULTY_LEVELS[diffKey];
 
@@ -1897,7 +1916,7 @@ body {
     }
 
     function cricketResetMatchState(keepSeed = false) {
-      const cfg = CRIC_MODES[cric.mode];
+      const cfg = Object.hasOwn(CRIC_MODES, cric.mode) ? CRIC_MODES[cric.mode] : CRIC_MODES.pro;
       if (!keepSeed) cric.seed = randomSeedInt();
       cric.rng = mulberry32(cric.seed);
 
@@ -1917,7 +1936,7 @@ body {
       cric.extraType = null;
       cric.crowdCheerTimer = 0;
       cric.ledMessage = "CRICKET RUSH T20";
-      cric.ledColor = TEAM_PRESETS[cric.teamKey]?.led || "#38bdf8";
+      cric.ledColor = Object.hasOwn(TEAM_PRESETS, cric.teamKey) ? TEAM_PRESETS[cric.teamKey].led : "#38bdf8";
       cric.particles = [];
       cric.fireworks = [];
       cric.bounceRipples = [];
@@ -2032,7 +2051,7 @@ body {
       cric.throwActive = false;
 
       // Pick seeded delivery type
-      const diff = DIFFICULTY_LEVELS[cric.difficulty] || DIFFICULTY_LEVELS.mediumEasy;
+      const diff = Object.hasOwn(DIFFICULTY_LEVELS, cric.difficulty) ? DIFFICULTY_LEVELS[cric.difficulty] : DIFFICULTY_LEVELS.mediumEasy;
       const dType = DELIVERY_TYPES[Math.floor(rng() * DELIVERY_TYPES.length)];
       const pace = (dType.paceMin + rng() * (dType.paceMax - dType.paceMin)) * diff.paceMult;
       const kmh = Math.round((dType.kmhBase + (rng() - 0.5) * 8) * Math.min(1.06, Math.max(0.88, diff.paceMult)));
@@ -2091,7 +2110,7 @@ body {
         cric.batSwungThisBall = true;
         cric.batSwing = 1.0;
 
-        const diff = DIFFICULTY_LEVELS[cric.difficulty] || DIFFICULTY_LEVELS.mediumEasy;
+        const diff = Object.hasOwn(DIFFICULTY_LEVELS, cric.difficulty) ? DIFFICULTY_LEVELS[cric.difficulty] : DIFFICULTY_LEVELS.mediumEasy;
         const idealY = 104;
         const maxDy = diff.maxDy;
         const maxDx = diff.maxDx;
@@ -2345,7 +2364,7 @@ body {
       cricketUpdateHUD();
       sendDuelProgress(eventSummary);
 
-      if (CRIC_MODES[cric.mode]?.isNets) return;
+      if (Object.hasOwn(CRIC_MODES, cric.mode) && CRIC_MODES[cric.mode].isNets) return;
 
       const needed = cric.targetScore - cric.score;
       const ballsLeft = cric.totalBalls - cric.ballsBowled;
@@ -2376,7 +2395,7 @@ body {
 
       setTimeout(() => {
         const modal = document.getElementById("cricModal");
-        const tag = TEAM_PRESETS[cric.teamKey]?.tag || "JAJ";
+        const tag = Object.hasOwn(TEAM_PRESETS, cric.teamKey) ? TEAM_PRESETS[cric.teamKey].tag : "JAJ";
         document.getElementById("cricModalBadge").textContent = won ? "🏆 CHASE COMPLETE" : "🏁 INNINGS COMPLETE";
         document.getElementById("cricModalTitle").textContent = won ? "STADIUM VICTORY!" : "MATCH OVER";
 
@@ -2414,7 +2433,7 @@ body {
     function cricketUpdateHUD() {
       const completedOvers = cric.startOvers + Math.floor(cric.ballsBowled / 6);
       const ballsInOver = cric.ballsBowled % 6;
-      const isNets = CRIC_MODES[cric.mode]?.isNets;
+      const isNets = Object.hasOwn(CRIC_MODES, cric.mode) && CRIC_MODES[cric.mode].isNets;
       const needed = Math.max(0, cric.targetScore - cric.score);
       const ballsLeft = Math.max(0, cric.totalBalls - cric.ballsBowled);
       const wktsLeft = Math.max(0, cric.maxWickets - cric.wickets);
@@ -2605,7 +2624,7 @@ body {
           return;
         }
       } else if (cric.phase === "inplay") {
-        const diff = DIFFICULTY_LEVELS[cric.difficulty] || DIFFICULTY_LEVELS.mediumEasy;
+        const diff = Object.hasOwn(DIFFICULTY_LEVELS, cric.difficulty) ? DIFFICULTY_LEVELS[cric.difficulty] : DIFFICULTY_LEVELS.mediumEasy;
         const b = cric.ball;
         b.x += b.vx * dt;
         b.y += b.vy * dt;
@@ -2893,8 +2912,8 @@ body {
       const ctx = cric.ctx;
       const w = cric.viewW || 960;
       const h = cric.viewH || 600;
-      const theme = STADIUM_THEMES[cric.stadiumTheme] || STADIUM_THEMES.night;
-      const team = TEAM_PRESETS[cric.teamKey] || TEAM_PRESETS.JAJ;
+      const theme = Object.hasOwn(STADIUM_THEMES, cric.stadiumTheme) ? STADIUM_THEMES[cric.stadiumTheme] : STADIUM_THEMES.night;
+      const team = Object.hasOwn(TEAM_PRESETS, cric.teamKey) ? TEAM_PRESETS[cric.teamKey] : TEAM_PRESETS.JAJ;
 
       ctx.fillStyle = theme.exterior;
       ctx.fillRect(0, 0, w, h);
@@ -3363,15 +3382,15 @@ body {
     function loadPlayerName() {
       try {
         const saved = localStorage.getItem("pro_cricket_player_name");
-        if (saved) duel.playerName = saved;
+        if (saved) duel.playerName = sanitizeDisplayName(saved, "Player 1");
       } catch (e) {}
       const inp = document.getElementById("playerNameInput");
       if (inp) inp.value = duel.playerName;
     }
 
     function savePlayerName() {
-      const val = document.getElementById("playerNameInput").value.trim();
-      duel.playerName = val || "Player 1";
+      const val = document.getElementById("playerNameInput").value;
+      duel.playerName = sanitizeDisplayName(val, "Player 1");
       try { localStorage.setItem("pro_cricket_player_name", duel.playerName); } catch (e) {}
       refreshSeedLink();
     }
@@ -3447,7 +3466,28 @@ body {
       }
     }
 
+    const VALID_CRIC_ROOM_RE = /^cric-[a-z0-9]{6,16}$/;
+    let countdownInterval = null;
+
+    function generateCricketRoomCode() {
+      const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+      const limit = 256 - (256 % chars.length);
+      let out = "";
+      const buf = new Uint8Array(16);
+      while (out.length < 8) {
+        crypto.getRandomValues(buf);
+        for (let i = 0; i < buf.length && out.length < 8; i++) {
+          if (buf[i] < limit) out += chars[buf[i] % chars.length];
+        }
+      }
+      return "cric-" + out;
+    }
+
     function runSyncedCountdown(onDone) {
+      if (countdownInterval !== null) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
       const overlay = document.getElementById("duelCountdownOverlay");
       const numEl = document.getElementById("duelCountdownNum");
       document.getElementById("cricModal").classList.add("hidden");
@@ -3458,7 +3498,7 @@ body {
       numEl.textContent = String(count);
       cricAudio.playCountdown(false);
 
-      const iv = setInterval(() => {
+      countdownInterval = setInterval(() => {
         count--;
         if (count > 0) {
           numEl.textContent = String(count);
@@ -3467,7 +3507,8 @@ body {
           numEl.textContent = "PLAY!";
           cricAudio.playCountdown(true);
         } else {
-          clearInterval(iv);
+          clearInterval(countdownInterval);
+          countdownInterval = null;
           overlay.classList.add("hidden");
           onDone();
         }
@@ -3481,7 +3522,7 @@ body {
         return;
       }
       savePlayerName();
-      const roomCode = "cric-" + Math.random().toString(36).slice(2, 8);
+      const roomCode = generateCricketRoomCode();
       const matchSeed = randomSeedInt();
       cric.seed = matchSeed;
 
@@ -3507,6 +3548,10 @@ body {
         });
 
         duel.peer.on("connection", (conn) => {
+          if (duel.conn && duel.conn.open) {
+            conn.close();
+            return;
+          }
           duel.conn = conn;
           setupDuelConnection(conn, true, matchSeed);
         });
@@ -3520,11 +3565,12 @@ body {
     }
 
     function joinLiveDuelRoom(roomId, mode, seed) {
+      if (typeof roomId !== "string" || !VALID_CRIC_ROOM_RE.test(roomId)) return;
       if (typeof Peer === "undefined") {
         showToast("Offline mode — starting seeded match!");
         return;
       }
-      cric.mode = CRIC_MODES[mode] ? mode : "pro";
+      cric.mode = Object.hasOwn(CRIC_MODES, mode) ? mode : "pro";
       cric.seed = Number(seed) || randomSeedInt();
       cricketResetMatchState(true);
 
@@ -3568,17 +3614,17 @@ body {
         if (msg.type === "hello") {
           duel.rivalName = sanitizeDisplayName(msg.name, "Friend");
           updateRivalBanner();
-        } else if (msg.type === "start") {
-          if (msg.diff && DIFFICULTY_LEVELS[msg.diff]) {
+        } else if (msg.type === "start" && !isHost) {
+          if (msg.diff && Object.hasOwn(DIFFICULTY_LEVELS, msg.diff)) {
             cricketSetDifficulty(msg.diff, false);
           }
-          if (msg.mode === "custom" && msg.customCfg) {
+          if (msg.mode === "custom" && msg.customCfg && typeof msg.customCfg === "object") {
             document.getElementById("customRunsInput").value = msg.customCfg.targetRuns;
             document.getElementById("customBallsInput").value = msg.customCfg.totalBalls;
             document.getElementById("customWicketsInput").value = msg.customCfg.maxWickets;
             cricketUpdateCustomConfig(true, false);
           }
-          cric.mode = CRIC_MODES[msg.mode] ? msg.mode : "pro";
+          cric.mode = Object.hasOwn(CRIC_MODES, msg.mode) ? msg.mode : "pro";
           cric.seed = Number(msg.seed) || cric.seed;
           cricketResetMatchState(true);
           updateRivalBanner();
@@ -3623,7 +3669,7 @@ body {
       const cb = params.get("cb");
       const cw = params.get("cw");
 
-      if (diff && DIFFICULTY_LEVELS[diff]) {
+      if (diff && Object.hasOwn(DIFFICULTY_LEVELS, diff)) {
         cricketSetDifficulty(diff, false);
       }
 
@@ -3634,11 +3680,11 @@ body {
         cricketUpdateCustomConfig(true, false);
       }
 
-      if (mode && CRIC_MODES[mode]) {
+      if (mode && Object.hasOwn(CRIC_MODES, mode)) {
         cricketSetMode(mode);
       }
 
-      if (room) {
+      if (room && VALID_CRIC_ROOM_RE.test(room)) {
         joinLiveDuelRoom(room, mode || "pro", seed);
       } else if (seed) {
         cric.seed = Number(seed) || randomSeedInt();
